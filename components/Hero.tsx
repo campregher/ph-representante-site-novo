@@ -2,8 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Store, Users2, TrendingUp, Package, MapPin } from "lucide-react";
-import Link from "next/link";
-import { WHATSAPP_GROUP_URL } from "@/lib/constants";
+import { WHATSAPP_GROUP_URL, DROPSHIPPING_APP_URL } from "@/lib/constants";
 import ProductWall from "@/components/ProductWall";
 import RouteRail from "@/components/RouteRail";
 
@@ -61,11 +60,11 @@ export default function Hero() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4 }}
             className="flex flex-col sm:flex-row gap-3 mb-10"
           >
-            <Link href="/drop/cadastro"
+            <a href={DROPSHIPPING_APP_URL}
               className="flex items-center justify-center gap-2 px-7 py-4 bg-brand hover:bg-brand-hover text-white font-bold rounded-md transition-all duration-200 text-base"
             >
               <Store size={20} /> Vender no Dropshipping
-            </Link>
+            </a>
             <a href={WHATSAPP_GROUP_URL} target="_blank" rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 px-7 py-4 bg-white/10 hover:bg-white/15 border border-white/25 backdrop-blur-sm text-white font-bold rounded-md transition-all duration-200 text-base"
             >

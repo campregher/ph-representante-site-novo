@@ -19,6 +19,9 @@ export const INSTAGRAM = "https://instagram.com/phrepresentante";
 
 export const FACEBOOK = "https://facebook.com/phrepresentante";
 
+/** Portal de dropshipping — app/repositório separado, hospedado à parte deste site. */
+export const DROPSHIPPING_APP_URL = "https://app.phrepresentante.com.br";
+
 export const COMPANY_NAME = "PH Representante";
 
 export const COMPANY_CITY = "São Paulo, SP";

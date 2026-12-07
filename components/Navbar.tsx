@@ -6,7 +6,7 @@ import { Menu, X, ChevronDown, BookOpen, Package, MapPin, Mail, Phone } from "lu
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { WHATSAPP_URL, EMAIL, COMPANY_CITY } from "@/lib/constants";
+import { WHATSAPP_URL, EMAIL, COMPANY_CITY, DROPSHIPPING_APP_URL } from "@/lib/constants";
 
 const navLinks = [
   { label: "Início",        href: "#inicio" },
@@ -109,11 +109,11 @@ export default function Navbar() {
 
             {/* CTA */}
             <div className="hidden lg:flex items-center gap-2">
-              <Link href="/drop/login"
+              <a href={DROPSHIPPING_APP_URL}
                 className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 border border-gray-900 text-gray-900 text-sm font-bold uppercase tracking-wide rounded-md transition-all duration-200"
               >
                 <Package size={15} /> Dropshipping
-              </Link>
+              </a>
               <Link href="/catalogo"
                 className="flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-sm font-bold uppercase tracking-wide rounded-md transition-all duration-200"
               >
@@ -141,11 +141,11 @@ export default function Navbar() {
                   >{link.label}</button>
                 ))}
                 <div className="pt-3 space-y-2">
-                  <Link href="/drop/login" onClick={() => setIsOpen(false)}
+                  <a href={DROPSHIPPING_APP_URL} onClick={() => setIsOpen(false)}
                     className="flex items-center justify-center gap-2 w-full px-5 py-3 bg-white border border-gray-900 text-gray-900 font-bold uppercase tracking-wide rounded-md transition-colors"
                   >
                     <Package size={18} /> Dropshipping
-                  </Link>
+                  </a>
                   <Link href="/catalogo" onClick={() => setIsOpen(false)}
                     className="flex items-center justify-center gap-2 w-full px-5 py-3 bg-brand hover:bg-brand-hover text-white font-bold uppercase tracking-wide rounded-md transition-colors"
                   >

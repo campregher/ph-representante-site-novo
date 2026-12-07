@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 
 /**
  * Alertas comerciais diários. Chamado pelo Vercel Cron (ver vercel.json).
- * - tarefas pendentes vencidas / de hoje  → notificação para o responsável
  * - clientes ativos sem comprar há +30 dias → notificação para o vendedor
  * Com ?email=1, também manda um resumo por e-mail para cada usuário.
  *
@@ -23,7 +22,6 @@ export async function GET(req: Request) {
 
   const enviarEmail = new URL(req.url).searchParams.get("email") === "1";
   const db = await createSistemaAdminClient();
-  const hoje = new Date().toISOString().slice(0, 10);
   const limite20h = new Date(Date.now() - 20 * 3600_000).toISOString();
 
   // ---- perfis ativos (para e-mail) ----
@@ -39,28 +37,6 @@ export async function GET(req: Request) {
 
   type Aviso = { userId: string; titulo: string; descricao: string; link: string; tipo: string };
   const avisos: Aviso[] = [];
-
-  // ---- tarefas vencidas / de hoje ----
-  const { data: tarefas } = await db
-    .from("tarefas")
-    .select("responsavel_id, data_prevista, status")
-    .in("status", ["pendente", "em_andamento"])
-    .not("data_prevista", "is", null)
-    .lte("data_prevista", hoje);
-  const porResp = new Map<string, number>();
-  for (const t of tarefas ?? []) {
-    const r = t.responsavel_id as string | null;
-    if (r) porResp.set(r, (porResp.get(r) ?? 0) + 1);
-  }
-  for (const [userId, qtd] of porResp) {
-    avisos.push({
-      userId,
-      tipo: "tarefa",
-      titulo: `${qtd} tarefa${qtd > 1 ? "s" : ""} para hoje ou atrasada${qtd > 1 ? "s" : ""}`,
-      descricao: "Abra as Tarefas para ver e concluir.",
-      link: "/sistema/tarefas",
-    });
-  }
 
   // ---- clientes ativos parados há +30 dias ----
   const corte30 = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -93,33 +69,6 @@ export async function GET(req: Request) {
       descricao: "Veja a lista em Relatórios → Clientes sem comprar.",
       link: "/sistema/relatorios?tab=inatividade",
     });
-  }
-
-  // ---- linha própria: produtos abaixo do estoque mínimo → admin/gerente ----
-  // (PostgREST não compara coluna com coluna via filtro — busca e filtra em JS)
-  const { data: produtosProprios } = await db
-    .from("produtos")
-    .select("estoque_atual, estoque_minimo")
-    .eq("linha_propria", true)
-    .eq("ativo", true)
-    .gt("estoque_minimo", 0);
-  const baixoEstoque = (produtosProprios ?? []).filter(
-    (p) => Number(p.estoque_atual) <= Number(p.estoque_minimo)
-  );
-  if (baixoEstoque.length > 0) {
-    const gestores = (perfis ?? []).filter(
-      (p) => p.ativo && (p.role === "admin" || p.role === "gerente")
-    );
-    const qtd = baixoEstoque.length;
-    for (const g of gestores) {
-      avisos.push({
-        userId: g.id as string,
-        tipo: "estoque",
-        titulo: `${qtd} produto${qtd > 1 ? "s" : ""} da linha própria abaixo do estoque mínimo`,
-        descricao: "Veja a lista em Linha Própria (filtro 'Abaixo do mínimo').",
-        link: "/sistema/estoque?baixo=1",
-      });
-    }
   }
 
   // ---- grava notificações (dedupe por título / 20h) ----

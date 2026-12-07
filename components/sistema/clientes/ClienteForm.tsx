@@ -111,11 +111,7 @@ export default function ClienteForm({
         toast.error(res.error);
         return;
       }
-      if (res.emailPendente) {
-        toast.success("Cliente atualizado. O e-mail novo fica pendente até o seller confirmar pelo link que mandamos para ele — o login antigo continua valendo até lá.");
-      } else {
-        toast.success(initial ? "Cliente atualizado." : "Cliente criado.");
-      }
+      toast.success(initial ? "Cliente atualizado." : "Cliente criado.");
       router.push(`/sistema/clientes/${res.id}`);
       router.refresh();
     });

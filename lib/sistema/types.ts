@@ -395,6 +395,18 @@ export interface DropFornecedor {
    *  dropshipping-pedido-envio-automatico.ts). */
   envio_automatico_intervalo_min: number | null;
   envio_automatico_ultimo_em: string | null;
+  /** Explicação + regras mostradas ao seller antes de solicitar acesso a
+   *  esse fornecedor (ver seller_fornecedor_acesso). */
+  regras_acesso: string | null;
+  prazo_entrega: string | null;
+  horario_corte_flex: string | null;
+  horario_corte_correios: string | null;
+  horario_corte_ponto_coleta: string | null;
+  horario_postagem: string | null;
+  forma_pagamento: string | null;
+  politica_garantia: string | null;
+  /** Observações pro seller ver — diferente de `observacoes` (nota interna do admin). */
+  observacoes_seller: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -409,6 +421,22 @@ export interface DropTabelaPreco {
   descricao: string | null;
 }
 
+export interface DropAtributoMl {
+  id: string;
+  nome: string;
+  value_id?: string;
+  value_name: string;
+}
+
+export interface DropCompatibilidadeVeiculo {
+  marca_id?: string;
+  marca_nome?: string;
+  modelo_id: string;
+  modelo_nome: string;
+  ano_inicio: number;
+  ano_fim: number;
+}
+
 export interface DropProduto {
   id: string;
   fornecedor_id: string | null;
@@ -419,6 +447,13 @@ export interface DropProduto {
   imagens: string[];
   ml_category_id: string | null;
   ml_category_nome: string | null;
+  ml_atributos: DropAtributoMl[];
+  ml_compatibilidade: DropCompatibilidadeVeiculo[];
+  gtin: string | null;
+  altura: number | null;
+  largura: number | null;
+  comprimento: number | null;
+  peso: number | null;
   marca: string | null;
   categoria_interna: string | null;
   variacao: string | null;

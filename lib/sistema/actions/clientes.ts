@@ -9,8 +9,6 @@ import {
   clienteRepresentadaSchema,
 } from "@/lib/sistema/schemas";
 import { onlyDigits } from "@/lib/sistema/format";
-import { solicitarTrocaEmailSeller } from "@/lib/sistema/actions/seller-troca-email";
-import { notificarSellerAprovado } from "@/lib/sistema/seller-notificacoes";
 import type { ActionResult } from "@/lib/sistema/types";
 
 async function guard() {
@@ -35,7 +33,7 @@ function friendly(e: { code?: string; message: string }): string {
 export async function saveCliente(
   id: string | null,
   raw: unknown
-): Promise<ActionResult<{ id: string; emailPendente?: boolean }>> {
+): Promise<ActionResult<{ id: string }>> {
   const g = await guard();
   if (g.error) return { ok: false, error: g.error };
 
@@ -58,36 +56,12 @@ export async function saveCliente(
   if (g.profile!.role === "vendedor") payload.vendedor_id = g.profile!.id;
 
   if (id) {
-    // Seller com login de verdade (auth_user_id) — o e-mail daqui é só o
-    // texto exibido no CRM, não troca quem consegue logar (auth.users.email).
-    // Pra não deixar os dois fora de sincronia sem ninguém perceber, uma
-    // troca de e-mail nesse caso fica pendente até confirmação no endereço
-    // novo (ver solicitarTrocaEmailSeller) — o `email` atual não muda aqui.
-    const { data: atual } = await supabase
-      .from("clientes")
-      .select("email, is_seller, auth_user_id, nome_fantasia, razao_social")
-      .eq("id", id)
-      .maybeSingle();
-    const novoEmail = typeof v.email === "string" ? v.email.trim() : "";
-    const trocaEmailPendente =
-      !!atual?.is_seller &&
-      !!atual?.auth_user_id &&
-      !!novoEmail &&
-      novoEmail.toLowerCase() !== ((atual?.email as string | null) ?? "").toLowerCase();
-
-    if (trocaEmailPendente) delete payload.email;
-
     const { error } = await supabase.from("clientes").update(payload).eq("id", id);
     if (error) return { ok: false, error: friendly(error) };
 
-    if (trocaEmailPendente) {
-      const nome = (atual!.nome_fantasia as string) || (atual!.razao_social as string) || "seller";
-      await solicitarTrocaEmailSeller(id, novoEmail, nome);
-    }
-
     revalidatePath("/sistema/clientes");
     revalidatePath(`/sistema/clientes/${id}`);
-    return { ok: true, id, emailPendente: trocaEmailPendente };
+    return { ok: true, id };
   }
 
   const { data, error } = await supabase
@@ -100,27 +74,17 @@ export async function saveCliente(
   return { ok: true, id: data.id as string };
 }
 
-/** Aprova um cadastro novo (prospect -> ativo) — ex.: seller aguardando revisão manual. */
+/** Aprova um cadastro novo (prospect -> ativo). */
 export async function aprovarCliente(id: string): Promise<ActionResult> {
   const g = await guard();
   if (g.error) return { ok: false, error: g.error };
   const supabase = await createSistemaClient();
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("clientes")
     .update({ status: "ativo", email_confirmado: true, updated_by: g.profile!.id })
     .eq("id", id)
-    .eq("status", "prospect")
-    .select("nome_fantasia, razao_social, email, whatsapp, is_seller")
-    .maybeSingle();
+    .eq("status", "prospect");
   if (error) return { ok: false, error: error.message };
-  if (data?.is_seller) {
-    const nome = (data.nome_fantasia as string) || (data.razao_social as string) || "seller";
-    notificarSellerAprovado({
-      nome,
-      email: data.email as string | null,
-      whatsapp: data.whatsapp as string | null,
-    }).catch((e) => console.error("aprovarCliente notificarSeller:", e));
-  }
   revalidatePath("/sistema");
   revalidatePath("/sistema/clientes");
   revalidatePath(`/sistema/clientes/${id}`);

@@ -281,22 +281,25 @@ export const SELLER_TEMPO_VENDENDO_OPTIONS = [
   { value: "mais_2anos", label: "Mais de 2 anos" },
 ] as const;
 
-/** Métodos de envio — nome já indica o marketplace (Mercado Envios = ML,
- *  Shopee Express = Shopee), então cobre a pergunta "qual marketplace" sem
- *  precisar de um campo separado. Qual produto serve pra cada tipo de envio
- *  é um cadastro futuro, feito depois, fora desse questionário. */
+/** Métodos de envio que a PH de fato opera — só esses 3 (decisão
+ *  operacional: não lidamos com Shopee, Full, Coleta/agência nem envio fora
+ *  da rede do Mercado Envios). "Correios" aqui é o drop_off padrão do
+ *  Mercado Envios (mode "me2", sem logistic_type) — antes existia um
+ *  "mercado_envios" separado pro mesmo tipo e um "correios" que na verdade
+ *  publicava fora da rede ME (mode "custom"); unificados nesse valor único
+ *  em 2026-11-23. "Ponto de Coleta" é o nome real do ML pro antigo rótulo
+ *  "Coleta programada" (logistic_type "xd_drop_off"). */
 export const SELLER_METODO_ENVIO_OPTIONS = [
-  { value: "correios", label: "Correios" },
-  { value: "mercado_envios", label: "Mercado Envios" },
-  { value: "shopee_express", label: "Shopee Express" },
   { value: "flex", label: "Flex" },
-  { value: "entrega_direta", label: "Entrega Direta" },
+  { value: "correios", label: "Correios" },
+  { value: "ponto_coleta", label: "Ponto de Coleta" },
 ] as const;
 
-/** Mesmas opções, sem "Shopee Express" — não existe no Mercado Livre, então
- *  não entra na escolha de método de envio pra publicar lá (ver
- *  lib/sistema/dropshipping-ml-catalogo.ts). */
-export const ML_METODO_ENVIO_OPTIONS = SELLER_METODO_ENVIO_OPTIONS.filter((o) => o.value !== "shopee_express");
+/** Mesmo vocabulário acima — existia uma versão sem "Shopee Express" pra uso
+ *  específico do Mercado Livre, mas como Shopee não é mais uma opção aqui, os
+ *  dois exports já são idênticos. Mantido separado só pra não quebrar quem já
+ *  importa esse nome (ver dropshipping-ml-catalogo.ts). */
+export const ML_METODO_ENVIO_OPTIONS = SELLER_METODO_ENVIO_OPTIONS;
 
 /** Os dois tipos de anúncio de verdade pra revenda no Mercado Livre — ids
  *  confirmados contra GET /sites/MLB/listing_types. Os outros tiers que a
@@ -576,6 +579,15 @@ export const dropFornecedorSchema = z.object({
     .union([z.coerce.number().int().positive(), z.literal(""), z.null()])
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
+  regras_acesso: optionalText,
+  prazo_entrega: optionalText,
+  horario_corte_flex: optionalText,
+  horario_corte_correios: optionalText,
+  horario_corte_ponto_coleta: optionalText,
+  horario_postagem: optionalText,
+  forma_pagamento: optionalText,
+  politica_garantia: optionalText,
+  observacoes_seller: optionalText,
 });
 
 export const dropProdutoSchema = z.object({
@@ -586,6 +598,14 @@ export const dropProdutoSchema = z.object({
   imagens: z.array(z.string()).default([]),
   ml_category_id: optionalText,
   ml_category_nome: optionalText,
+  ml_atributos: z
+    .array(z.object({ id: z.string(), nome: z.string(), value_id: z.string().optional(), value_name: z.string() }))
+    .default([]),
+  gtin: optionalText,
+  altura: optionalNumber,
+  largura: optionalNumber,
+  comprimento: optionalNumber,
+  peso: optionalNumber,
   marca: optionalText,
   categoria_interna: optionalText,
   variacao: optionalText,

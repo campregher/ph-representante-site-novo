@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "./Button";
+
+const noopSubscribe = () => () => {};
+/** true só depois do primeiro render no client — evita montar o portal durante SSR (sem `document`). */
+function useMounted() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
 
 export function Modal({
   open,
@@ -19,6 +26,11 @@ export function Modal({
   footer?: ReactNode;
   size?: "sm" | "md" | "lg";
 }) {
+  // Renderizado via portal no <body> — um card ancestral com opacity/filter/transform
+  // cria um stacking context próprio e prende um `position: fixed` nele, derrubando
+  // o z-index global do modal (visto em cards de fornecedor com opacity-90).
+  const mounted = useMounted();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -26,12 +38,12 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const width =
     size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-md";
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
       <div className={`relative w-full ${width} rounded-xl border border-neutral-200 bg-white shadow-xl`}>
@@ -54,7 +66,8 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
